@@ -8,17 +8,27 @@ DSA_KEY=/data/ssh/ssh_host_dsa_key
 DSA_PUB_KEY=/data/ssh/ssh_host_dsa_key.pub
 RSA_KEY=/data/ssh/ssh_host_rsa_key
 RSA_PUB_KEY=/data/ssh/ssh_host_rsa_key.pub
+# [新增] ED25519 金鑰路徑
+ED25519_KEY=/data/ssh/ssh_host_ed25519_key
+ED25519_PUB_KEY=/data/ssh/ssh_host_ed25519_key.pub
 AUTHORIZED_KEYS=/data/ssh/authorized_keys
 DEFAULT_AUTHORIZED_KEYS=/vendor/etc/security/authorized_keys.default
 
+# [新增] 產生 ED25519 Key (重要!)
+if [ ! -f $ED25519_KEY ]; then
+    /vendor/bin/ssh-keygen -t ed25519 -f $ED25519_KEY -N ""
+    chmod 600 $ED25519_KEY
+    chmod 644 $ED25519_PUB_KEY
+fi
+
 if [ ! -f $DSA_KEY ]; then
-    /system/bin/ssh-keygen -t dsa -f $DSA_KEY -N ""
+    /vendor/bin/ssh-keygen -t dsa -f $DSA_KEY -N ""
     chmod 600 /$DSA_KEY
     chmod 644 $DSA_PUB_KEY
 fi
 
 if [ ! -f $RSA_KEY ]; then
-    /system/bin/ssh-keygen -t rsa -f $RSA_KEY -N ""
+    /vendor/bin/ssh-keygen -t rsa -f $RSA_KEY -N ""
     chmod 600 /$RSA_KEY
     chmod 644 $RSA_PUB_KEY
 fi
@@ -30,8 +40,8 @@ fi
 
 if [ "1" == "$DEBUG" ] ; then
     # run sshd in debug mode and capture output to logcat
-    /system/bin/logwrapper /system/bin/sshd -f /vendor/etc/ssh/sshd_config -D -d
+    /vendor/bin/sshd -f /vendor/etc/ssh/sshd_config -D -d -e
 else
     # don't daemonize - otherwise we can't stop the sshd service
-    /system/bin/sshd -f /vendor/etc/ssh/sshd_config -D
+    /vendor/bin/sshd -f /vendor/etc/ssh/sshd_config -D
 fi

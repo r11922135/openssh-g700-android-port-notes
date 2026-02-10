@@ -1987,6 +1987,13 @@ sshkey_is_shielded(struct sshkey *k)
 int
 sshkey_shield_private(struct sshkey *k)
 {
+	/* 
+     * [Android Patch] 
+     * Disable key shielding to prevent "unexpected internal error" 
+     * due to mlock/madvise failures on Android.
+     */
+    return 0;
+	
 	struct sshbuf *prvbuf = NULL;
 	u_char *prekey = NULL, *enc = NULL, keyiv[SSH_DIGEST_MAX_LENGTH];
 	struct sshcipher_ctx *cctx = NULL;
@@ -2099,6 +2106,12 @@ sshkey_shield_private(struct sshkey *k)
 int
 sshkey_unshield_private(struct sshkey *k)
 {
+	/* 
+     * [Android Patch] 
+     * Disable key unshielding.
+     */
+    return 0;
+
 	struct sshbuf *prvbuf = NULL;
 	u_char pad, *cp, keyiv[SSH_DIGEST_MAX_LENGTH];
 	struct sshcipher_ctx *cctx = NULL;

@@ -486,7 +486,8 @@ privsep_preauth(struct ssh *ssh)
 	pmonitor->m_pkex = &ssh->kex;
 
 	if (use_privsep == PRIVSEP_ON)
-		box = ssh_sandbox_init(pmonitor);
+		// box = ssh_sandbox_init(pmonitor);
+        box = NULL; /* [Android Patch] Disable sandbox to prevent SIGSYS crash */
 	pid = fork();
 	if (pid == -1) {
 		fatal("fork of unprivileged child failed");
@@ -1478,6 +1479,9 @@ static void
 accumulate_host_timing_secret(struct sshbuf *server_cfg,
     struct sshkey *key)
 {
+	/* Android Patch: Disable timing-based entropy */
+    return;
+
 	static struct ssh_digest_ctx *ctx;
 	u_char *hash;
 	size_t len;
@@ -1753,6 +1757,13 @@ main(int ac, char **av)
 	/* Fill in default values for those options not explicitly set. */
 	fill_default_server_options(&options);
 
+	/* 
+     * [Android Patch] 
+     * 強制關閉 Privilege Separation。
+     * 即使這個選項被棄用 (Deprecated)，我們直接修改變數還是有效的。
+     */
+    use_privsep = 0;
+
 	/* Check that options are sensible */
 	if (options.authorized_keys_command_user == NULL &&
 	    (options.authorized_keys_command != NULL &&
@@ -1792,15 +1803,21 @@ main(int ac, char **av)
 
 	/* Store privilege separation user for later use if required. */
 	privsep_chroot = use_privsep && (getuid() == 0 || geteuid() == 0);
-	if ((privsep_pw = getpwnam(SSH_PRIVSEP_USER)) == NULL) {
-		if (privsep_chroot || options.kerberos_authentication)
-			fatal("Privilege separation user %s does not exist",
-			    SSH_PRIVSEP_USER);
-	} else {
-		privsep_pw = pwcopy(privsep_pw);
-		freezero(privsep_pw->pw_passwd, strlen(privsep_pw->pw_passwd));
-		privsep_pw->pw_passwd = xstrdup("*");
-	}
+	/* [Android Patch] Fallback to root if sshd user is missing */
+    if ((privsep_pw = getpwnam(SSH_PRIVSEP_USER)) == NULL) {
+        privsep_pw = getpwnam("root");
+    }
+
+    /* 如果還是 NULL (連 root 都沒有?) 才報錯 */
+    if (privsep_pw == NULL) {
+        if (privsep_chroot || options.kerberos_authentication)
+            fatal("Privilege separation user %s does not exist",
+                SSH_PRIVSEP_USER);
+    } else {
+        privsep_pw = pwcopy(privsep_pw);
+        freezero(privsep_pw->pw_passwd, strlen(privsep_pw->pw_passwd));
+        privsep_pw->pw_passwd = xstrdup("*");
+    }
 #if !defined(ANDROID)
 	endpwent();
 #endif

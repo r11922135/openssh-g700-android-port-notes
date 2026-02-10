@@ -222,6 +222,13 @@ input_service_request(int type, u_int32_t seq, struct ssh *ssh)
 static double
 user_specific_delay(const char *user)
 {
+	/* [Android Patch] 
+     * Bypass timing attack mitigation calculation.
+     * ssh_digest_memory fails on Android causing sshd to crash.
+     * Just return the minimum delay.
+     */
+    return MIN_FAIL_DELAY_SECONDS;
+	
 	char b[512];
 	size_t len = ssh_digest_bytes(SSH_DIGEST_SHA512);
 	u_char *hash = xmalloc(len);

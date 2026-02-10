@@ -35,8 +35,10 @@ xmalloc(size_t size)
 {
 	void *ptr;
 
-	if (size == 0)
-		fatal("xmalloc: zero size");
+	/* [Android Patch] Allow zero size allocation */
+    if (size == 0)
+        size = 1; // 偷改成 1 byte，讓它通過
+		//fatal("xmalloc: zero size");
 	ptr = malloc(size);
 	if (ptr == NULL)
 		fatal("xmalloc: out of memory (allocating %zu bytes)", size);

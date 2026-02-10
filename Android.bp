@@ -56,6 +56,7 @@ cc_defaults {
         "-Wno-incompatible-pointer-types",
         "-Wno-pointer-sign",
         "-Wno-unused-parameter",
+        "-DSSH_NO_KEYSHIELD",
     ],
     include_dirs: [
         "external/openssh/openbsd-compat",
